@@ -54,7 +54,8 @@ public class UserController {
         ThrowUtils.throwIf(userLoginRequest.getAccount() == null, HttpsCodeEnum.PARAMS_ERROR);
         String account = userLoginRequest.getAccount();
         String password = userLoginRequest.getPassword();
-        LoginUserVO loginUserVO = userService.userLogin(account, password);
+        // rememberMe 由服务层兜底，前端未传时按「记住我」处理，兼容旧调用方
+        LoginUserVO loginUserVO = userService.userLogin(account, password, userLoginRequest.getRememberMe());
         return Result.success(loginUserVO);
     }
 
@@ -67,6 +68,18 @@ public class UserController {
     public Result<Boolean> logout() {
         boolean result = userService.logout();
         return Result.success(result);
+    }
+
+    /**
+     * 获取当前登录用户
+     * 用途：前端启动时校验本地 token 是否仍然有效，并同步最新昵称/头像/权限
+     *
+     * @return 当前登录用户（不含 token）
+     */
+    @SaUserCheckLogin
+    @GetMapping("/me")
+    public Result<LoginUserVO> me() {
+        return Result.success(userService.getLoginUserVO());
     }
 
     /**

@@ -17,4 +17,9 @@ public class UserLoginRequest {
      * 密码
      */
     private String password;
+
+    /**
+     * 是否记住我：true 表示长期免登录，false 表示关闭浏览器即失效
+     */
+    private Boolean rememberMe;
 }

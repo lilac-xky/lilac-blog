@@ -1,5 +1,6 @@
 package com.lilac.service.impl;
 
+import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Validator;
 import cn.hutool.core.util.ObjUtil;
@@ -141,11 +142,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if(user.getStatus() != 1){
             throw new BusinessException(HttpsCodeEnum.UNAUTHORIZED, "用户状态异常");
         }
+        // 管理端固定 12 小时，不透传前端参数；全局 timeout 已调大，这里必须显式收窄
+        SaLoginParameter parameter = StpKit.ADMIN.createSaLoginParameter()
+                .setTimeout(UserConstant.ADMIN_SESSION_TIMEOUT)
+                .setActiveTimeout(UserConstant.ADMIN_SESSION_TIMEOUT);
         // 登录
-        StpKit.ADMIN.login(user.getId());
+        StpKit.ADMIN.login(user.getId(), parameter);
         LoginUserVO loginUserVO = this.getLoginUserVO(user, role);
         loginUserVO.setToken(StpKit.ADMIN.getTokenValue());
         StpKit.ADMIN.getSession().set(UserConstant.ADMIN_LOGIN_STATE, loginUserVO);
+        // 管理端始终按「非记住我」续期，保证不会无限滑动
+        StpKit.ADMIN.getTokenSession().set(UserConstant.REMEMBER_ME_STATE, false);
         return loginUserVO;
     }
 
@@ -153,11 +160,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 用户登录
      *
      * @param account 用户名
-     * @param password    密码
+     * @param password 密码
+     * @param rememberMe 是否记住我
      * @return 登录结果
      */
     @Override
-    public LoginUserVO userLogin(String account, String password) {
+    public LoginUserVO userLogin(String account, String password, Boolean rememberMe) {
         // 参数校验
         validateAccountAndPassword(account, password);
         // 查询数据库是否存在该用户
@@ -170,11 +178,20 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(HttpsCodeEnum.UNAUTHORIZED, "用户状态异常");
         }
         Role role = roleService.getById(user.getRoleId());
+        // 勾选记住我：30 天滑动有效期；未勾选：12 小时滑动有效期，且前端只存 sessionStorage，关浏览器即清
+        boolean remember = !Boolean.FALSE.equals(rememberMe);
+        long timeout = remember ? UserConstant.USER_REMEMBER_TIMEOUT : UserConstant.USER_SESSION_TIMEOUT;
+        // createSaLoginParameter 会带上全局默认值，避免 new 出来字段为 0
+        SaLoginParameter parameter = StpKit.USER.createSaLoginParameter()
+                .setTimeout(timeout)
+                .setActiveTimeout(timeout);
         // 登录
-        StpKit.USER.login(user.getId());
+        StpKit.USER.login(user.getId(), parameter);
         LoginUserVO loginUserVO = this.getLoginUserVO(user, role);
         loginUserVO.setToken(StpKit.USER.getTokenValue());
         StpKit.USER.getSession().set(UserConstant.USER_LOGIN_STATE, loginUserVO);
+        // 记录记住我状态，供无感续期拦截器决定续期目标时长（必须写 Token-Session，不能写 Account-Session）
+        StpKit.USER.getTokenSession().set(UserConstant.REMEMBER_ME_STATE, remember);
         return loginUserVO;
     }
 
@@ -469,6 +486,24 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         ThrowUtils.throwIf(vo == null || vo.getId() == null, HttpsCodeEnum.NEED_LOGIN);
         ThrowUtils.throwIf(id == null || !vo.getId().equals(id), HttpsCodeEnum.FORBIDDEN, "只能操作自己");
         return vo.getId();
+    }
+
+    /**
+     * 获取当前登录用户的登录视图（不含 token）
+     * 用途：前端启动时校验本地 token 是否仍然有效，并同步最新昵称/头像/权限
+     *
+     * @return 当前登录用户的 LoginUserVO，未登录时抛 NEED_LOGIN
+     */
+    @Override
+    public LoginUserVO getLoginUserVO() {
+        ThrowUtils.throwIf(!StpKit.USER.isLogin(), HttpsCodeEnum.NEED_LOGIN);
+        Object cached = StpKit.USER.getSession().get(UserConstant.USER_LOGIN_STATE);
+        ThrowUtils.throwIf(!(cached instanceof LoginUserVO), HttpsCodeEnum.NEED_LOGIN);
+        // 先拷贝缓存再抹掉 token：直接返回会污染 Account-Session 里共享的那个实例
+        LoginUserVO vo = new LoginUserVO();
+        BeanUtil.copyProperties(cached, vo);
+        vo.setToken(null);
+        return vo;
     }
 
     /**

@@ -23,8 +23,9 @@ mybatis-plus:
 
 sa-token:
   token-name: token
-  timeout: 604800
-  active-timeout: 259200
+  timeout: 2592000
+  active-timeout: 604800
+  dynamic-active-timeout: true
   is-concurrent: true
   is-share: false
   token-style: uuid

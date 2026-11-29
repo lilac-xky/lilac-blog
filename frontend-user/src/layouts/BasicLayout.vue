@@ -39,6 +39,7 @@ import ClickRipple from '@/components/ClickRipple.vue';
 import FloatingMusicPlayer from '@/components/FloatingMusicPlayer.vue';
 import AnnouncementPopup from '@/components/AnnouncementPopup.vue';
 import { FakePlayerKey, useFakePlayer } from '@/composables/useFakePlayer';
+import { useValidateSession } from '@/composables/useValidateSession';
 import BlogHeader from './BlogHeader.vue';
 import BlogFooter from './BlogFooter.vue';
 
@@ -47,6 +48,9 @@ const isHome = computed(() => route.name === 'home');
 
 // 播放器与 BasicLayout 同生命周期：主站内切页不断播，离开主站时自动销毁。
 provide(FakePlayerKey, useFakePlayer());
+
+// 进入主站时静默校验一次登录态：token 已被后端清除则顺手清掉本地缓存
+useValidateSession();
 </script>
 
 <style scoped>

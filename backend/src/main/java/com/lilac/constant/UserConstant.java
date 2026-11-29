@@ -114,4 +114,24 @@ public interface UserConstant {
      * 用户修改邮箱-身份验证通过凭证有效期（分钟）
      */
     long USER_CHANGE_EMAIL_TICKET_TTL = 5L;
+
+    /**
+     * 「记住我」登录的 token 有效期：30 天
+     */
+    long USER_REMEMBER_TIMEOUT = 2592000L;
+
+    /**
+     * 未勾选「记住我」的 token 有效期：12 小时
+     */
+    long USER_SESSION_TIMEOUT = 43200L;
+
+    /**
+     * Token-Session 中记录是否勾选「记住我」的键
+     */
+    String REMEMBER_ME_STATE = "remember_me";
+
+    /**
+     * 管理端 token 有效期：12 小时
+     */
+    long ADMIN_SESSION_TIMEOUT = 43200L;
 }

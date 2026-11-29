@@ -62,10 +62,6 @@
                             </a-input-password>
                         </a-form-item>
 
-                        <div class="form-row">
-                            <a-checkbox v-model:checked="remember">记住我</a-checkbox>
-                        </div>
-
                         <a-form-item>
                             <a-button type="primary" html-type="submit" size="large" block :loading="loading"
                                 class="submit-btn">
@@ -74,7 +70,7 @@
                         </a-form-item>
                     </a-form>
 
-                    <div class="login-foot">仅限管理员访问 · 首次使用请联系站长</div>
+                    <div class="login-foot">仅限管理员访问 · 登录后 12 小时内有效 · 首次使用请联系站长</div>
                 </div>
             </div>
         </div>
@@ -94,7 +90,6 @@ const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
 const loading = ref(false);
-const remember = ref(true);
 
 // 登录表单状态
 const formState = reactive<API.UserLoginRequest>({
@@ -441,15 +436,6 @@ onUnmounted(stopAuto);
     color: var(--text-secondary);
     font-size: 13px;
     margin: 0;
-}
-
-.form-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 6px 0 20px;
-    font-size: 13px;
-    color: var(--text-secondary);
 }
 
 .submit-btn {

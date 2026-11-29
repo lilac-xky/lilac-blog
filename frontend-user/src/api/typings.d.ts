@@ -1062,6 +1062,8 @@ declare namespace API {
     account?: string;
     /** 密码 */
     password?: string;
+    /** 是否记住我：true 表示长期免登录，false 表示关闭浏览器即失效 */
+    rememberMe?: boolean;
   };
 
   type UserQueryRequest = {

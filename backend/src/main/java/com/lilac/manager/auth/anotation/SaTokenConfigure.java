@@ -5,8 +5,10 @@ import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.strategy.SaAnnotationStrategy;
 import cn.dev33.satoken.strategy.SaStrategy;
+import com.lilac.manager.auth.SaTokenRenewInterceptor;
 import com.lilac.manager.auth.StpKit;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -17,6 +19,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class SaTokenConfigure implements WebMvcConfigurer{
+
+    @Resource
+    private SaTokenRenewInterceptor saTokenRenewInterceptor;
 
     /**
      * 注册 Sa-Token 拦截器，打开注解式鉴权功能
@@ -42,6 +47,15 @@ public class SaTokenConfigure implements WebMvcConfigurer{
                     .notMatch("/note/list/page/admin")
                     .check(r -> StpKit.USER.checkLogin());
         })).addPathPatterns("/**");
+
+        // 无感续期拦截器：注册在鉴权拦截器之后，只对可能已登录的受保护路由生效，
+        // 公开接口（登录/注册/找回密码/登出）不参与续期，避免刷新掉刚被销毁的 token
+        registry.addInterceptor(saTokenRenewInterceptor)
+                .addPathPatterns("/user/**", "/admin/**", "/note/**")
+                .excludePathPatterns(
+                        "/user/login", "/user/logout", "/user/register",
+                        "/user/sendCode", "/user/sendResetCode", "/user/resetPassword",
+                        "/admin/login", "/admin/logout");
     }
 
     @PostConstruct

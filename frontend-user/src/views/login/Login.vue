@@ -92,9 +92,14 @@ const rules: Record<string, Rule[]> = {
 async function handleLogin() {
     loading.value = true;
     try {
-        const res = await login(formState);
+        const res = await login({
+            account: formState.account,
+            password: formState.password,
+            rememberMe: remember.value,
+        });
         if (res.data?.data) {
-            userStore.setLoginUser(res.data.data);
+            // 记住我写 localStorage 长期保存，否则写 sessionStorage 关闭浏览器即失效
+            userStore.setLoginUser(res.data.data, remember.value);
             message.success('登录成功');
             const redirect = route.query.redirect;
             router.replace(typeof redirect === 'string' ? redirect : '/');

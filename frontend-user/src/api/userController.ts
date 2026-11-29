@@ -40,6 +40,14 @@ export async function logout(options?: { [key: string]: any }) {
   });
 }
 
+/** 获取当前登录用户 用途：前端启动时校验本地 token 是否仍然有效，并同步最新昵称/头像/权限 GET /api/user/me */
+export async function me(options?: { [key: string]: any }) {
+  return request<API.ResultLoginUserVO>("/api/user/me", {
+    method: "GET",
+    ...(options || {}),
+  });
+}
+
 /** 用户注册 POST /api/user/register */
 export async function register(
   body: API.UserRegisterRequest,

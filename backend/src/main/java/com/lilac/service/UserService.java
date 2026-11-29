@@ -31,9 +31,10 @@ public interface UserService extends IService<User> {
      *
      * @param account 用户名
      * @param password 密码
+     * @param rememberMe 是否记住我
      * @return 登录结果
      */
-    LoginUserVO userLogin(String account, String password);
+    LoginUserVO userLogin(String account, String password, Boolean rememberMe);
 
     /**
      * 用户注册
@@ -104,6 +105,14 @@ public interface UserService extends IService<User> {
      * @param userId 用户 ID
      */
     void refreshUserSession(Long userId);
+
+    /**
+     * 获取当前登录用户的登录视图（不含 token）
+     * 供前端启动时校验 token 有效性并同步最新用户信息
+     *
+     * @return 当前登录用户的 LoginUserVO，未登录时抛 NEED_LOGIN
+     */
+    LoginUserVO getLoginUserVO();
 
     /**
      * 更新用户信息
