@@ -134,4 +134,50 @@ public interface UserConstant {
      * 管理端 token 有效期：12 小时
      */
     long ADMIN_SESSION_TIMEOUT = 43200L;
+
+    /**
+     * 登录验证码缓存key
+     * 用于「邮箱验证码免密登录」，与找回密码的验证码分开，避免互相覆盖
+     */
+    String USER_LOGIN_CODE_KEY = "user:login:code:";
+
+    /**
+     * 登录验证码错误次数缓存key
+     */
+    String USER_LOGIN_CODE_ERROR_KEY = "user:login:error:";
+
+    /**
+     * 登录验证码发送限流缓存key
+     */
+    String USER_LOGIN_LIMIT_KEY = "user:login:limit:";
+
+    /**
+     * 登录验证码有效期（分钟）
+     * 比找回密码更短：登录场景要求时效性更高，降低验证码被旁路的窗口
+     */
+    long USER_LOGIN_CODE_TTL = 5L;
+
+    /**
+     * 设备免密凭证有效期：90 天
+     * 比「记住我」更长，因为它的目的就是让常用设备彻底不再输密码
+     */
+    long USER_DEVICE_TOKEN_TTL = 7776000L;
+
+    /**
+     * 单账号最多保留的设备凭证数
+     * 超出后淘汰最早的一条，防止凭证无限累积
+     */
+    int USER_DEVICE_MAX_COUNT = 4;
+
+    /**
+     * 前端传递设备凭证原文的请求头
+     * 用途：设备列表接口据此标注「本机」，不参与任何鉴权
+     */
+    String DEVICE_TOKEN_HEADER = "X-Device-Token";
+
+    /**
+     * user_device.deviceName 的列宽（varchar(100)）
+     * 截断必须严格按这个长度收口，否则 User-Agent 会撑爆插入
+     */
+    int DEVICE_NAME_MAX_LENGTH = 100;
 }

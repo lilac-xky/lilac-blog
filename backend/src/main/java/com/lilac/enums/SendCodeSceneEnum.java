@@ -69,6 +69,22 @@ public enum SendCodeSceneEnum {
             "【Lilac】身份验证码",
             "您正在修改绑定邮箱，身份验证码为：%s，有效期5分钟。如非本人操作请立即修改密码。",
             EmailPolicy.MUST_EXIST
+    ),
+
+    /**
+     * 免密登录：邮箱必须已注册
+     * 与 RESET_PASSWORD 分开，验证码互不通用，避免「重置密码的码能直接换登录态」
+     */
+    LOGIN(
+            "LOGIN",
+            "登录",
+            UserConstant.USER_LOGIN_CODE_KEY,
+            UserConstant.USER_LOGIN_CODE_ERROR_KEY,
+            UserConstant.USER_LOGIN_LIMIT_KEY,
+            UserConstant.USER_LOGIN_CODE_TTL,
+            "【Lilac】登录验证码",
+            "您的登录验证码为：%s，有效期5分钟。如非本人操作，请立即修改密码。",
+            EmailPolicy.MUST_EXIST
     );
 
     /**

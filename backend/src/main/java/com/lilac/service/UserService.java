@@ -37,6 +37,36 @@ public interface UserService extends IService<User> {
     LoginUserVO userLogin(String account, String password, Boolean rememberMe);
 
     /**
+     * 邮箱验证码免密登录
+     *
+     * @param email      邮箱
+     * @param code       邮箱验证码
+     * @param rememberMe 是否记住我
+     * @return 登录结果
+     */
+    LoginUserVO codeLogin(String email, String code, Boolean rememberMe);
+
+    /**
+     * 设备凭证免密登录
+     * 凭证校验交给 UserDeviceService，会话建立留在本服务，避免互相依赖
+     * 设备登录固定按「记住我」建会话，不接受外部指定时长
+     *
+     * @param deviceToken 凭证原文
+     * @return 登录结果
+     */
+    LoginUserVO deviceLogin(String deviceToken);
+
+    /**
+     * 所有登录路径共用的会话建立逻辑
+     * 调用方必须先完成身份校验
+     *
+     * @param user       已通过身份校验的用户
+     * @param rememberMe 是否记住我
+     * @return 登录结果
+     */
+    LoginUserVO doUserLogin(User user, Boolean rememberMe);
+
+    /**
      * 用户注册
      *
      * @param userAccount 用户名

@@ -60,4 +60,11 @@ public class LoginUserVO {
      * 角色列表
      */
     private List<String> roles;
+
+    /**
+     * 设备免密凭证原文
+     * 仅在登录成功时下发一次，客户端存本地；后续可凭它免密登录。
+     * 其他接口（如 /user/me）不会返回该字段
+     */
+    private String deviceToken;
 }

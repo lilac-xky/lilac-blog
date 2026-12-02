@@ -1,19 +1,26 @@
 package com.lilac.controller;
 
+import cn.dev33.satoken.context.SaHolder;
 import cn.hutool.core.util.StrUtil;
 import com.lilac.common.DeleteRequest;
+import com.lilac.constant.UserConstant;
 import com.lilac.domain.dto.user.*;
 import com.lilac.domain.entity.User;
 import com.lilac.domain.result.Result;
 import com.lilac.domain.vo.LoginUserVO;
+import com.lilac.domain.vo.UserDeviceVO;
 import com.lilac.enums.HttpsCodeEnum;
 import com.lilac.enums.SendCodeSceneEnum;
+import com.lilac.manager.auth.StpKit;
 import com.lilac.manager.auth.anotation.SaUserCheckLogin;
+import com.lilac.service.UserDeviceService;
 import com.lilac.service.UserService;
 import com.lilac.utils.ThrowUtils;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 用户
@@ -24,6 +31,10 @@ public class UserController {
 
     @Resource
     private UserService userService;
+
+    /** 设备管理接口直接用凭证服务，控制器只做编排，不涉及会话建立 */
+    @Resource
+    private UserDeviceService userDeviceService;
 
     /**
      * 用户注册
@@ -60,6 +71,48 @@ public class UserController {
     }
 
     /**
+     * 发送免密登录验证码
+     * 仅向已注册邮箱发送，未注册邮箱会被拒绝（不泄露「该邮箱是否存在」以外的信息）
+     *
+     * @param email 邮箱
+     * @return 发送结果
+     */
+    @GetMapping("/sendLoginCode")
+    public Result<Boolean> sendLoginCode(@RequestParam String email) {
+        ThrowUtils.throwIf(StrUtil.isBlank(email), HttpsCodeEnum.PARAMS_ERROR);
+        userService.sendCode(SendCodeSceneEnum.LOGIN, email);
+        return Result.success(true);
+    }
+
+    /**
+     * 邮箱验证码免密登录
+     *
+     * @param codeLoginRequest 验证码登录请求
+     * @return 登录用户
+     */
+    @PostMapping("/loginByCode")
+    public Result<LoginUserVO> loginByCode(@RequestBody CodeLoginRequest codeLoginRequest) {
+        ThrowUtils.throwIf(codeLoginRequest == null, HttpsCodeEnum.PARAMS_ERROR);
+        LoginUserVO loginUserVO = userService.codeLogin(codeLoginRequest.getEmail(),
+                codeLoginRequest.getCode(), codeLoginRequest.getRememberMe());
+        return Result.success(loginUserVO);
+    }
+
+    /**
+     * 设备凭证免密登录
+     * 常用于「常用设备一键登录」：登录时下发的 deviceToken 存在本地，再次访问时直接换取会话
+     *
+     * @param deviceLoginRequest 设备登录请求
+     * @return 登录用户
+     */
+    @PostMapping("/loginByDevice")
+    public Result<LoginUserVO> loginByDevice(@RequestBody DeviceLoginRequest deviceLoginRequest) {
+        ThrowUtils.throwIf(deviceLoginRequest == null, HttpsCodeEnum.PARAMS_ERROR);
+        LoginUserVO loginUserVO = userService.deviceLogin(deviceLoginRequest.getDeviceToken());
+        return Result.success(loginUserVO);
+    }
+
+    /**
      * 用户注销
      *
      * @return 注销结果
@@ -68,6 +121,41 @@ public class UserController {
     public Result<Boolean> logout() {
         boolean result = userService.logout();
         return Result.success(result);
+    }
+
+    /**
+     * 查询当前用户的登录设备列表
+     * 供「登录设备管理」展示哪些设备保持着免密登录
+     *
+     * @return 设备列表，不含任何凭证原文
+     */
+    @SaUserCheckLogin
+    @GetMapping("/device/list")
+    public Result<List<UserDeviceVO>> listDevices() {
+        Long userId = StpKit.USER.getLoginIdAsLong();
+        // 前端会把本机保存的凭证带在请求头里，用于标注「本机」
+        String currentHash = userDeviceService.hashOf(
+                SaHolder.getRequest().getHeader(UserConstant.DEVICE_TOKEN_HEADER));
+        return Result.success(userDeviceService.listDevices(userId, currentHash));
+    }
+
+    /**
+     * 移除指定登录设备
+     * 移除后该设备立即失去免密登录能力
+     *
+     * @param id 设备记录 id
+     * @return 移除结果
+     */
+    @SaUserCheckLogin
+    @PostMapping("/device/remove")
+    public Result<Boolean> removeDevice(@RequestParam Long id) {
+        ThrowUtils.throwIf(id == null || id <= 0, HttpsCodeEnum.PARAMS_ERROR);
+        Long userId = StpKit.USER.getLoginIdAsLong();
+        // 传入当前凭证摘要，服务层据此拒绝「移除本机」
+        String currentHash = userDeviceService.hashOf(SaHolder.getRequest().getHeader(UserConstant.DEVICE_TOKEN_HEADER));
+        boolean result = userDeviceService.removeDevice(userId, id, currentHash);
+        ThrowUtils.throwIf(!result, HttpsCodeEnum.OPERATION_ERROR, "移除失败或设备不存在");
+        return Result.success(true);
     }
 
     /**

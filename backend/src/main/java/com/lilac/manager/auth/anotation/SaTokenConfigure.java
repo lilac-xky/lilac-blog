@@ -37,8 +37,10 @@ public class SaTokenConfigure implements WebMvcConfigurer{
                     .notMatch("/admin/login", "/admin/logout")
                     .check(r -> StpKit.ADMIN.checkLogin());
             // 对于 /user/** 路径，强制校验 user 登录
+            // sendLoginCode / loginByCode 是免密登录入口，必须放行，否则未登录用户拿不到验证码也登不进来
             SaRouter.match("/user/**")
                     .notMatch("/user/login", "/user/register", "/user/sendCode", "/user/sendResetCode", "/user/resetPassword")
+                    .notMatch("/user/sendLoginCode", "/user/loginByCode", "/user/loginByDevice")
                     .notMatch("file/upload")
                     .check(r -> StpKit.USER.checkLogin());
             // 对于 /note/** 路径，碎片全部私有，任何接口都要求 user 登录；
@@ -55,6 +57,7 @@ public class SaTokenConfigure implements WebMvcConfigurer{
                 .excludePathPatterns(
                         "/user/login", "/user/logout", "/user/register",
                         "/user/sendCode", "/user/sendResetCode", "/user/resetPassword",
+                        "/user/sendLoginCode", "/user/loginByCode", "/user/loginByDevice",
                         "/admin/login", "/admin/logout");
     }
 

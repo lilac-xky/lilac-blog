@@ -1,5 +1,6 @@
 package com.lilac.service.impl;
 
+import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Validator;
@@ -24,9 +25,11 @@ import com.lilac.domain.vo.UserVO;
 import com.lilac.enums.HttpsCodeEnum;
 import com.lilac.enums.SendCodeSceneEnum;
 import com.lilac.exception.BusinessException;
+import com.lilac.manager.auth.DeviceNameResolver;
 import com.lilac.manager.auth.StpKit;
 import com.lilac.service.RolePermissionService;
 import com.lilac.service.RoleService;
+import com.lilac.service.UserDeviceService;
 import com.lilac.service.UserService;
 import com.lilac.mapper.UserMapper;
 import com.lilac.service.VerificationCodeService;
@@ -59,6 +62,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private VerificationCodeService verificationCodeService;
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+    @Resource
+    private UserDeviceService userDeviceService;
 
     /**
      * 用户注册
@@ -174,7 +179,63 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             log.info("数据库不存在该用户");
             throw new BusinessException(HttpsCodeEnum.PARAMS_ERROR, "账号或密码错误");
         }
-        if(user.getStatus() != 1){
+        return doUserLogin(user, rememberMe);
+    }
+
+    /**
+     * 邮箱验证码免密登录
+     * 输入：已绑定邮箱 + 邮箱验证码 + 是否记住我
+     * 副作用：校验通过即消费验证码，并建立 user 会话
+     *
+     * @param email      邮箱
+     * @param code       邮箱验证码
+     * @param rememberMe 是否记住我
+     * @return 登录结果
+     */
+    @Override
+    public LoginUserVO codeLogin(String email, String code, Boolean rememberMe) {
+        if (StrUtil.hasBlank(email, code)) {
+            throw new BusinessException(HttpsCodeEnum.PARAMS_ERROR, "邮箱和验证码不能为空");
+        }
+        // 与发码时保持一致：统一小写去空格，否则大小写不同会取不到码
+        String normalizedEmail = email.trim().toLowerCase();
+        // 先按邮箱取用户，找不到就没必要消费验证码，避免白耗一次错误计数
+        User user = this.baseMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getEmail, normalizedEmail));
+        if (user == null) {
+            throw new BusinessException(HttpsCodeEnum.NOT_FOUND_ERROR, "该邮箱未注册");
+        }
+        // 验证码一次性消费，错误次数由 VerificationCodeService 统一管控
+        verificationCodeService.verify(SendCodeSceneEnum.LOGIN, normalizedEmail, code);
+        return doUserLogin(user, rememberMe);
+    }
+
+    /**
+     * 设备凭证免密登录
+     * 输入：凭证原文
+     * 副作用：凭证有效时刷新最近使用时间并建立会话
+     *
+     * @param deviceToken 凭证原文
+     * @return 登录结果
+     */
+    @Override
+    public LoginUserVO deviceLogin(String deviceToken) {
+        // 凭证校验与用户解析交给 UserDeviceService，本服务只负责建立会话
+        User user = userDeviceService.resolveDeviceUser(deviceToken);
+        // 用设备凭证登录的用户本就希望长期免密，固定按「记住我」建会话，避免建出短会话
+        return doUserLogin(user, true);
+    }
+
+    /**
+     * 密码登录、验证码登录与设备凭证登录共用的会话建立逻辑
+     * 抽出来的目的：所有登录路径的 token 时长策略必须完全一致，避免以后改一处漏一处
+     *
+     * @param user       已通过身份校验的用户
+     * @param rememberMe 是否记住我
+     * @return 登录结果
+     */
+    @Override
+    public LoginUserVO doUserLogin(User user, Boolean rememberMe) {
+        if (user.getStatus() != 1) {
             throw new BusinessException(HttpsCodeEnum.UNAUTHORIZED, "用户状态异常");
         }
         Role role = roleService.getById(user.getRoleId());
@@ -192,7 +253,45 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         StpKit.USER.getSession().set(UserConstant.USER_LOGIN_STATE, loginUserVO);
         // 记录记住我状态，供无感续期拦截器决定续期目标时长（必须写 Token-Session，不能写 Account-Session）
         StpKit.USER.getTokenSession().set(UserConstant.REMEMBER_ME_STATE, remember);
+        // 签发设备免密凭证：只有勾选「记住我」才发，否则一次性会话不需要长期凭证
+        if (remember) {
+            // 这里不能吞异常：签发失败会导致用户以为有免密能力、实际却没有，
+            // 必须让问题立刻暴露，而不是悄悄退化成普通登录
+            loginUserVO.setDeviceToken(userDeviceService.issueDeviceToken(
+                    user.getId(), resolveDeviceName(), resolveExistDeviceToken()));
+        }
         return loginUserVO;
+    }
+
+    /**
+     * 从当前请求的 User-Agent 解析出可读设备名
+     * 用途：给设备凭证一个可辨认的标签，便于设备管理页展示
+     *
+     * 这里只做解析不做截断：截断与列宽收口统一由 UserDeviceServiceImpl 负责
+     *
+     * @return 形如「Windows · Chrome」的设备名
+     */
+    private String resolveDeviceName() {
+        try {
+            return DeviceNameResolver.resolve(
+                    SaHolder.getRequest().getHeader("User-Agent"));
+        } catch (Exception e) {
+            return "未知设备";
+        }
+    }
+
+    /**
+     * 读取客户端本次请求携带的旧设备凭证
+     * 用途：同一设备重复登录时复用该凭证，避免设备列表出现重复条目
+     *
+     * @return 凭证原文，没有则返回 null
+     */
+    private String resolveExistDeviceToken() {
+        try {
+            return SaHolder.getRequest().getHeader(UserConstant.DEVICE_TOKEN_HEADER);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**
@@ -499,10 +598,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         ThrowUtils.throwIf(!StpKit.USER.isLogin(), HttpsCodeEnum.NEED_LOGIN);
         Object cached = StpKit.USER.getSession().get(UserConstant.USER_LOGIN_STATE);
         ThrowUtils.throwIf(!(cached instanceof LoginUserVO), HttpsCodeEnum.NEED_LOGIN);
-        // 先拷贝缓存再抹掉 token：直接返回会污染 Account-Session 里共享的那个实例
+        // 先拷贝缓存再抹掉敏感字段：直接返回会污染 Account-Session 里共享的那个实例
         LoginUserVO vo = new LoginUserVO();
         BeanUtil.copyProperties(cached, vo);
         vo.setToken(null);
+        // 设备凭证只在登录那一刻下发一次，绝不能经由 /user/me 反复回传
+        vo.setDeviceToken(null);
         return vo;
     }
 
