@@ -242,6 +242,8 @@ declare namespace API {
     permissions?: string[];
     /** 角色列表 */
     roles?: string[];
+    /** 设备免密凭证原文（仅登录成功时下发一次，客户端存本地用于免密登录） */
+    deviceToken?: string;
   };
 
   type MessageQueryRequest = {
@@ -631,8 +633,7 @@ declare namespace API {
     data?: AnnouncementVO[];
   };
 
-  type ResultListPermission = {
-    code?: number;
+  type ResultListPermission = {    code?: number;
     msg?: string;
     data?: Permission[];
   };
@@ -647,6 +648,12 @@ declare namespace API {
     code?: number;
     msg?: string;
     data?: number;
+  };
+
+  type ResultListUserDeviceVO = {
+    code?: number;
+    msg?: string;
+    data?: UserDeviceVO[];
   };
 
   type ResultNoteAggregateVO = {
@@ -1064,6 +1071,35 @@ declare namespace API {
     password?: string;
     /** 是否记住我：true 表示长期免登录，false 表示关闭浏览器即失效 */
     rememberMe?: boolean;
+  };
+
+  type CodeLoginRequest = {
+    /** 邮箱（必须是账号已绑定的邮箱） */
+    email?: string;
+    /** 邮箱验证码 */
+    code?: string;
+    /** 是否记住我 */
+    rememberMe?: boolean;
+  };
+
+  type DeviceLoginRequest = {
+    /** 设备凭证原文（登录时下发，存本地） */
+    deviceToken?: string;
+  };
+
+  type UserDeviceVO = {
+    /** 设备记录 id（移除时使用） */
+    id?: number;
+    /** 设备展示名 */
+    deviceName?: string;
+    /** 最近使用时间 */
+    lastUsedTime?: string;
+    /** 过期时间 */
+    expireTime?: string;
+    /** 首次绑定时间 */
+    createTime?: string;
+    /** 是否为当前这台设备 */
+    current?: boolean;
   };
 
   type UserQueryRequest = {

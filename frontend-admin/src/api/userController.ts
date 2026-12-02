@@ -17,12 +17,65 @@ export async function deleteUser(
   });
 }
 
+/** 查询当前用户的登录设备列表 供「登录设备管理」展示哪些设备保持着免密登录 GET /api/user/device/list */
+export async function listDevices(options?: { [key: string]: any }) {
+  return request<API.ResultListUserDeviceVO>("/api/user/device/list", {
+    method: "GET",
+    ...(options || {}),
+  });
+}
+
+/** 移除指定登录设备 移除后该设备立即失去免密登录能力 POST /api/user/device/remove */
+export async function removeDevice(
+  // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
+  params: API.removeDeviceParams,
+  options?: { [key: string]: any }
+) {
+  return request<API.ResultBoolean>("/api/user/device/remove", {
+    method: "POST",
+    params: {
+      ...params,
+    },
+    ...(options || {}),
+  });
+}
+
 /** 用户登录 POST /api/user/login */
 export async function login(
   body: API.UserLoginRequest,
   options?: { [key: string]: any }
 ) {
   return request<API.ResultLoginUserVO>("/api/user/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 邮箱验证码免密登录 POST /api/user/loginByCode */
+export async function loginByCode(
+  body: API.CodeLoginRequest,
+  options?: { [key: string]: any }
+) {
+  return request<API.ResultLoginUserVO>("/api/user/loginByCode", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 设备凭证免密登录 常用于「常用设备一键登录」：登录时下发的 deviceToken 存在本地，再次访问时直接换取会话 POST /api/user/loginByDevice */
+export async function loginByDevice(
+  body: API.DeviceLoginRequest,
+  options?: { [key: string]: any }
+) {
+  return request<API.ResultLoginUserVO>("/api/user/loginByDevice", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -85,6 +138,21 @@ export async function sendRegisterCode(
   options?: { [key: string]: any }
 ) {
   return request<API.ResultBoolean>("/api/user/sendCode", {
+    method: "GET",
+    params: {
+      ...params,
+    },
+    ...(options || {}),
+  });
+}
+
+/** 发送免密登录验证码 仅向已注册邮箱发送，未注册邮箱会被拒绝（不泄露「该邮箱是否存在」以外的信息） GET /api/user/sendLoginCode */
+export async function sendLoginCode(
+  // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
+  params: API.sendLoginCodeParams,
+  options?: { [key: string]: any }
+) {
+  return request<API.ResultBoolean>("/api/user/sendLoginCode", {
     method: "GET",
     params: {
       ...params,

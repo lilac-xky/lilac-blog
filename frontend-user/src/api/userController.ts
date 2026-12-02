@@ -48,6 +48,73 @@ export async function me(options?: { [key: string]: any }) {
   });
 }
 
+/** 发送免密登录验证码 GET /api/user/sendLoginCode */
+export async function sendLoginCode(
+  // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
+  params: { email?: string },
+  options?: { [key: string]: any }
+) {
+  return request<API.ResultBoolean>("/api/user/sendLoginCode", {
+    method: "GET",
+    params: {
+      ...params,
+    },
+    ...(options || {}),
+  });
+}
+
+/** 邮箱验证码免密登录 POST /api/user/loginByCode */
+export async function loginByCode(
+  body: API.CodeLoginRequest,
+  options?: { [key: string]: any }
+) {
+  return request<API.ResultLoginUserVO>("/api/user/loginByCode", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 设备凭证免密登录 POST /api/user/loginByDevice */
+export async function loginByDevice(
+  body: API.DeviceLoginRequest,
+  options?: { [key: string]: any }
+) {
+  return request<API.ResultLoginUserVO>("/api/user/loginByDevice", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 查询当前用户的登录设备列表 GET /api/user/device/list */
+export async function listDevices(options?: { [key: string]: any }) {
+  return request<API.ResultListUserDeviceVO>("/api/user/device/list", {
+    method: "GET",
+    ...(options || {}),
+  });
+}
+
+/** 移除指定登录设备 POST /api/user/device/remove */
+export async function removeDevice(
+  params: { id?: number },
+  options?: { [key: string]: any }
+) {
+  return request<API.ResultBoolean>("/api/user/device/remove", {
+    method: "POST",
+    params: {
+      ...params,
+    },
+    ...(options || {}),
+  });
+}
+
 /** 用户注册 POST /api/user/register */
 export async function register(
   body: API.UserRegisterRequest,

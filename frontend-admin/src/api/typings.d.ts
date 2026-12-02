@@ -239,9 +239,23 @@ declare namespace API {
     categoryName?: string;
   };
 
+  type CodeLoginRequest = {
+    /** 邮箱（必须是账号已绑定的邮箱） */
+    email?: string;
+    /** 邮箱验证码 */
+    code?: string;
+    /** 是否记住我：true 表示 30 天免登录，false 表示 12 小时 */
+    rememberMe?: boolean;
+  };
+
   type DeleteRequest = {
     /** id */
     id?: number;
+  };
+
+  type DeviceLoginRequest = {
+    /** 设备凭证原文（仅保存在客户端本地） */
+    deviceToken?: string;
   };
 
   type ForgotPasswordRequest = {
@@ -306,6 +320,10 @@ declare namespace API {
     permissions?: string[];
     /** 角色列表 */
     roles?: string[];
+    /** 设备免密凭证原文
+仅在登录成功时下发一次，客户端存本地；后续可凭它免密登录。
+其他接口（如 /user/me）不会返回该字段 */
+    deviceToken?: string;
   };
 
   type MessageQueryRequest = {
@@ -684,6 +702,11 @@ declare namespace API {
     name?: string;
   };
 
+  type removeDeviceParams = {
+    /** 设备记录 id */
+    id: number;
+  };
+
   type ResultAnnouncement = {
     code?: number;
     msg?: string;
@@ -720,6 +743,12 @@ declare namespace API {
     code?: number;
     msg?: string;
     data?: Permission[];
+  };
+
+  type ResultListUserDeviceVO = {
+    code?: number;
+    msg?: string;
+    data?: UserDeviceVO[];
   };
 
   type ResultLoginUserVO = {
@@ -950,6 +979,11 @@ declare namespace API {
     description?: string;
   };
 
+  type sendLoginCodeParams = {
+    /** 邮箱 */
+    email: string;
+  };
+
   type sendOriginalEmailCodeParams = {
     /** 当前登录用户 id */
     id: number;
@@ -1138,6 +1172,21 @@ declare namespace API {
     url?: string;
     /** 缩略图 url */
     thumbnailUrl?: string;
+  };
+
+  type UserDeviceVO = {
+    /** 设备记录 id（移除时用） */
+    id?: number;
+    /** 设备展示名（来自 User-Agent） */
+    deviceName?: string;
+    /** 最近使用时间 */
+    lastUsedTime?: string;
+    /** 过期时间 */
+    expireTime?: string;
+    /** 首次绑定时间 */
+    createTime?: string;
+    /** 是否为当前发起请求的这台设备 */
+    current?: boolean;
   };
 
   type UserEditRequest = {

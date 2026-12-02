@@ -11,9 +11,16 @@ const request = axios.create({
 // 请求拦截器
 request.interceptors.request.use(
     (config) => {
-        const token = useUserStore().loginUser?.token;
+        const store = useUserStore();
+        const token = store.loginUser?.token;
         if (token) {
             config.headers.set('user-token', token);
+        }
+        // 带上本机设备凭证原文，供「登录设备管理」标注哪条记录是本机；
+        // 该头不参与鉴权，缺失也不影响其他接口
+        const deviceToken = store.readDeviceToken();
+        if (deviceToken) {
+            config.headers.set('X-Device-Token', deviceToken);
         }
         return config;
     },

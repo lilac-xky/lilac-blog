@@ -94,7 +94,20 @@
                     <div class="entry-desc">更换接收审核通知与找回密码的邮箱</div>
                 </div>
             </div>
+            <!-- 登录设备管理：查看并移除仍保持免密登录的设备 -->
+            <div class="entry-card glass-card" @click="deviceModalOpen = true">
+                <LaptopOutlined class="entry-icon" />
+                <div>
+                    <div class="entry-title">登录设备</div>
+                    <div class="entry-desc">管理保持免密登录的设备</div>
+                </div>
+            </div>
         </section>
+
+        <!-- 登录设备管理弹窗：列表 + 逐个移除 -->
+        <a-modal v-model:open="deviceModalOpen" title="登录设备" :footer="null" width="520px">
+            <DeviceManager />
+        </a-modal>
 
         <!-- 修改密码弹窗 -->
         <a-modal v-model:open="passwordModalOpen" title="修改密码" :confirm-loading="passwordLoading" ok-text="确认修改"
@@ -254,8 +267,10 @@ import {
     UploadOutlined,
     RightOutlined,
     BulbOutlined,
+    LaptopOutlined,
 } from '@ant-design/icons-vue';
 import { useUserStore } from '@/stores/user';
+import DeviceManager from '@/components/DeviceManager.vue';
 import { listMyArticles } from '@/api/articleController';
 import { getUnreadCount } from '@/api/messageController';
 import {
@@ -451,6 +466,10 @@ async function handleUpdateProfile() {
         profileLoading.value = false;
     }
 }
+
+// ---------- 登录设备管理 ----------
+// 弹窗开关：内容由 DeviceManager 自行拉取，打开即加载
+const deviceModalOpen = ref(false);
 
 // ---------- 修改邮箱（两步流程） ----------
 // 弹窗开关与当前步骤：0 身份验证，1 绑定新邮箱
