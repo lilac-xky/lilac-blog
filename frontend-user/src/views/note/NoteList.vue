@@ -119,9 +119,10 @@
                 <a-textarea v-model:value="editForm.content" :rows="4" placeholder="知识点正文" :maxlength="10000" show-count />
                 <div class="edit-tag-wrap" @mouseenter="editTagSelect.cancelClose"
                     @mouseleave="editTagSelect.scheduleClose">
-                    <a-select v-model:value="editForm.tagIds" mode="multiple" placeholder="主题（可留空）"
-                        :options="tagOptions" allow-clear :max-tag-count="3" :open="editTagSelect.open"
-                        popup-class-name="note-tag-dropdown" @dropdown-visible-change="editTagSelect.onVisibleChange" />
+                    <a-select v-model:value="editForm.tagIds" mode="multiple" class="edit-tag-select"
+                        placeholder="主题（可留空）" :options="tagOptions" allow-clear :max-tag-count="3"
+                        :open="editTagSelect.open" popup-class-name="note-tag-dropdown"
+                        @dropdown-visible-change="editTagSelect.onVisibleChange" />
                 </div>
                 <a-input v-model:value="editForm.source" placeholder="来源（书名 / 链接 / 课程）" :maxlength="255" allow-clear />
                 <a-textarea v-model:value="editForm.insight" :rows="2" placeholder="我的一句话理解（可选）" :maxlength="500"
@@ -785,6 +786,16 @@ onBeforeUnmount(() => {
     flex-direction: column;
     gap: 12px;
     padding-top: 8px;
+}
+
+/*
+ * 编辑弹窗的主题多选框：占满整行宽度。
+ * antd 的 .ant-select 默认 display:inline-block，不显式给宽度时会被已选标签挤成一条窄竖条；
+ * 下拉面板又默认「宽度跟随触发器」，于是面板也被压窄，每个主题竖排成一列单字。
+ * 这里只作用于编辑弹窗内的 select，筛选栏与随手记弹层各自已有 width:100%。
+ */
+.edit-tag-select {
+    width: 100%;
 }
 
 /* 窄屏适配：统计区与操作按钮改为整行并排 */
