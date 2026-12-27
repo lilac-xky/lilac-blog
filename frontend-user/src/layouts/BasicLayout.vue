@@ -9,8 +9,8 @@
         <!-- 顶部导航栏 -->
         <BlogHeader />
 
-        <!-- 主内容区 -->
-        <main class="blog-content">
+        <!-- 主内容区：写作页启用宽屏画布，其它页面保持原有阅读宽度 -->
+        <main class="blog-content" :class="{ 'blog-content-wide': isWidePage }">
             <router-view />
         </main>
 
@@ -46,6 +46,11 @@ import BlogFooter from './BlogFooter.vue';
 const route = useRoute();
 const isHome = computed(() => route.name === 'home');
 
+// 宽屏页面白名单：写作/编辑页需要更大的横向画布承载「编辑器 + 设置栏」双列，
+// 其余阅读型页面继续沿用 1100px 的舒适行宽，避免正文被拉得过宽。
+const WIDE_PAGE_NAMES = ['write-article'];
+const isWidePage = computed(() => WIDE_PAGE_NAMES.includes(String(route.name ?? '')));
+
 // 播放器与 BasicLayout 同生命周期：主站内切页不断播，离开主站时自动销毁。
 provide(FakePlayerKey, useFakePlayer());
 
@@ -54,6 +59,7 @@ useValidateSession();
 </script>
 
 <style scoped>
+/* 站点外壳：纵向三段式（顶栏 / 内容 / 页脚），保证短内容页页脚也贴底 */
 .blog-shell {
     position: relative;
     min-height: 100vh;
@@ -62,6 +68,7 @@ useValidateSession();
     z-index: 1;
 }
 
+/* 主内容区：居中限宽 + 上下留白，是全站页面统一的内容容器 */
 .blog-content {
     position: relative;
     flex: 1;
@@ -71,7 +78,16 @@ useValidateSession();
     padding: 36px 28px 60px;
 }
 
+/* 宽屏变体：仅写作页启用，宽度与顶栏 1280px 对齐、左右内边距也和顶栏一致，
+   让「标题栏 / 编辑器 / 设置栏」与站点导航处在同一条视觉基准线上。
+   选择器优先级与 .blog-content 相同，靠后声明覆盖 max-width 与内边距。 */
+.blog-content-wide {
+    max-width: 1280px;
+    padding: 32px 32px 40px;
+}
+
 @media (max-width: 720px) {
+    /* 窄屏内容区：左右内边距收窄到 16px，为正文让出更多可用宽度 */
     .blog-content {
         padding: 24px 16px 48px;
     }
