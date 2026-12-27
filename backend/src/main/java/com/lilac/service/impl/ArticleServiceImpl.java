@@ -327,6 +327,10 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
                 && !Objects.equals(request.getStatus(), ArticleConstant.STATUS_AUDIT)) {
             article.setStatus(null);
         }
+        // 用户为管理员自调跳过审核
+        if (userService.isAdmin() && Objects.equals(request.getStatus(), ArticleConstant.STATUS_AUDIT)) {
+            article.setStatus(ArticleConstant.STATUS_PUBLISH);
+        }
         // 重新提交审核, 清空驳回原因
         if (Objects.equals(request.getStatus(), ArticleConstant.STATUS_AUDIT)) {
             article.setRejectReason("");
